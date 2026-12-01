@@ -1,6 +1,7 @@
 
 import psutil
 import time
+from database import save_report
 
 print("===== ServerGuard Monitoring Agent =====")
 
@@ -17,7 +18,7 @@ while True:
     if cpu_usage > 80:
         print("WARNING: High CPU Usage!")
 
-    if memory.percent > 80:
+    if memory.percent > 90:
         print("WARNING: High RAM Usage!")
 
     if disk.percent > 90:
@@ -79,7 +80,19 @@ while True:
 
     print(f"Data Sent: {sent_mb:.2f} MB")
     print(f"Data Received: {received_mb:.2f} MB")
+    # Prepare system report
+    report = {
+        "cpu": cpu_usage,
+        "memory": memory.percent,
+        "disk": disk.percent,
+        "network": {
+            "sent_mb": round(sent_mb, 2),
+            "received_mb": round(received_mb, 2)
+        }
+    }
 
+    # Save report to SQLite
+    save_report(report)
     interfaces = psutil.net_if_stats()
 
     for interface, stats in interfaces.items():

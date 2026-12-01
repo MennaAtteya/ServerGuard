@@ -1,0 +1,280 @@
+
+import { useEffect, useState } from 'react'
+import './App.css'
+
+function App() {
+  const [reports, setReports] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [activePage, setActivePage] = useState('dashboard')
+
+  useEffect(() => {
+    async function fetchReports() {
+      try {
+        const response = await fetch('/api/reports')
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch reports')
+        }
+
+        const data = await response.json()
+        setReports(data)
+        setError('')
+      } catch (err) {
+        setError(err.message)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchReports()
+    const interval = setInterval(fetchReports, 5000)
+
+    return () => clearInterval(interval)
+  }, [])
+
+  const latestReport = reports[0]
+
+  const stats = [
+    {
+      title: 'CPU Usage',
+      value: latestReport ? `${latestReport.cpu}%` : '--',
+      description: 'Processor utilization',
+    },
+    {
+      title: 'Memory Usage',
+      value: latestReport ? `${latestReport.memory}%` : '--',
+      description: 'RAM utilization',
+    },
+    {
+      title: 'Disk Usage',
+      value: latestReport ? `${latestReport.disk}%` : '--',
+      description: 'Storage utilization',
+    },
+    {
+      title: 'Network Sent',
+      value: latestReport ? `${latestReport.network_sent} MB` : '--',
+      description: 'Total data sent',
+    },
+  ]
+
+  const networkStats = [
+    {
+      title: 'Data Sent',
+      value: latestReport ? `${latestReport.network_sent} MB` : '--',
+    },
+    {
+      title: 'Data Received',
+      value: latestReport ? `${latestReport.network_received} MB` : '--',
+    },
+  ]
+
+  function renderDashboard() {
+    return (
+      <>
+        <section className="stats-grid">
+          {stats.map((stat) => (
+            <div className="stat-card" key={stat.title}>
+              <p>{stat.title}</p>
+              <h2>{stat.value}</h2>
+              <span>{stat.description}</span>
+            </div>
+          ))}
+        </section>
+
+        <section className="content-grid">
+          <div className="panel">
+            <h3>Latest System Report</h3>
+            <p>Most recent saved monitoring data</p>
+            <div className="chart-placeholder">
+              {latestReport
+                ? `Report #${latestReport.id} — ${latestReport.timestamp}`
+                : 'No reports available'}
+            </div>
+          </div>
+
+          <div className="panel">
+            <h3>Network Monitoring</h3>
+            <p>Latest network statistics</p>
+            <div className="network-info">
+              {networkStats.map((item) => (
+                <div key={item.title}>
+                  <span>{item.title}</span>
+                  <strong>{item.value}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="panel processes-panel">
+          <h3>System Reports</h3>
+          <p>Latest saved reports from SQLite</p>
+
+          <div className="reports-list">
+            {reports.map((report) => (
+              <div className="report-row" key={report.id}>
+                <strong>#{report.id}</strong>
+                <span>CPU: {report.cpu}%</span>
+                <span>RAM: {report.memory}%</span>
+                <span>Disk: {report.disk}%</span>
+              </div>
+            ))}
+          </div>
+
+          {!loading && reports.length === 0 && (
+            <div className="empty-state">No reports found.</div>
+          )}
+        </section>
+      </>
+    )
+  }
+
+  function renderMonitoring() {
+    return (
+      <>
+        <section className="stats-grid">
+          {stats.map((stat) => (
+            <div className="stat-card" key={stat.title}>
+              <p>{stat.title}</p>
+              <h2>{stat.value}</h2>
+              <span>{stat.description}</span>
+            </div>
+          ))}
+        </section>
+
+        <section className="content-grid">
+          <div className="panel">
+            <h3>Resource Utilization</h3>
+            <p>Latest server resource usage</p>
+
+            {[
+              { name: 'CPU', value: latestReport?.cpu },
+              { name: 'Memory', value: latestReport?.memory },
+              { name: 'Disk', value: latestReport?.disk },
+            ].map((item) => (
+              <div className="monitor-item" key={item.name}>
+                <div className="monitor-heading">
+                  <span>{item.name}</span>
+                  <strong>
+                    {item.value != null ? `${item.value}%` : '--'}
+                  </strong>
+                </div>
+                <div className="progress-track">
+                  <div
+                    className="progress-fill"
+                    style={{
+                      width: `${Math.min(100, Math.max(0, Number(item.value) || 0))}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="panel">
+            <h3>Network Statistics</h3>
+            <p>Network counters since system boot</p>
+            <div className="network-info">
+              {networkStats.map((item) => (
+                <div key={item.title}>
+                  <span>{item.title}</span>
+                  <strong>{item.value}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="panel">
+          <h3>Monitoring Status</h3>
+          <p>
+            {latestReport
+              ? `Latest saved report: #${latestReport.id}`
+              : 'Waiting for monitoring data'}
+          </p>
+          <p>
+            Last update: {latestReport?.timestamp || 'Not available'}
+          </p>
+          <p>
+            {latestReport
+              ? 'Monitoring data is being received from the agent.'
+              : 'Start the Python monitoring agent to collect data.'}
+          </p>
+        </section>
+      </>
+    )
+  }
+
+  return (
+    <div className="dashboard">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-icon">S</div>
+          <h2>ServerGuard</h2>
+        </div>
+
+        <p className="menu-label">MAIN MENU</p>
+
+        <nav>
+          <button
+            className={`nav-link ${activePage === 'dashboard' ? 'active' : ''}`}
+            onClick={() => setActivePage('dashboard')}
+          >
+            ▦ Dashboard
+          </button>
+
+         <button
+  type="button"
+  className={`nav-link ${activePage === 'monitoring' ? 'active' : ''}`}
+  onClick={() => {
+    console.log('Monitoring clicked')
+    setActivePage('monitoring')
+  }}
+>
+  ◉ Monitoring
+</button>
+        </nav>
+
+        <div className="sidebar-status">
+          <span className="status-dot" />
+          System Monitoring
+          <small>{error ? 'API Disconnected' : 'API Connected'}</small>
+        </div>
+      </aside>
+
+      <main className="main-content">
+        <header className="topbar">
+          <div>
+            <h1>
+              {activePage === 'dashboard' ? 'Dashboard' : 'Monitoring'}
+            </h1>
+            <p>
+              {activePage === 'dashboard'
+                ? 'Monitor your server performance'
+                : 'Live system performance and resource usage'}
+            </p>
+          </div>
+
+          <div className="server-status">
+            <span className="status-dot" />
+            {error ? 'API Disconnected' : 'API Connected'}
+          </div>
+        </header>
+
+        {loading && <p>Loading reports...</p>}
+        {error && <p className="error-message">API Error: {error}</p>}
+
+        {!loading && !error && (
+          activePage === 'dashboard'
+            ? renderDashboard()
+            : renderMonitoring()
+        )}
+
+        <footer>ServerGuard Monitoring System</footer>
+      </main>
+    </div>
+  )
+}
+
+export default App
