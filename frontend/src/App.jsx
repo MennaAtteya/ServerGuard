@@ -3,15 +3,18 @@ import { useEffect, useState } from 'react'
 import './App.css'
 
 function App() {
-  const [allreports, setReports] = useState([])
+  const [reports, setReports] = useState([])
+  const [allReports, setAllReports] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [reportsLoading, setReportsLoading] = useState(false)
+  const [reportsError, setReportsError] = useState('')
   const [activePage, setActivePage] = useState('dashboard')
 
   useEffect(() => {
-    async function fetchAllReports() {
+    async function fetchLatestReports() {
       try {
-        const response = await fetch('/api/reports/all')
+        const response = await fetch('/api/reports')
 
         if (!response.ok) {
           throw new Error('Failed to fetch reports')
@@ -27,13 +30,40 @@ function App() {
       }
     }
 
-    fetchAllReports()
-    const interval = setInterval(fetchAllReports, 5000)
+    fetchLatestReports()
+    const interval = setInterval(fetchLatestReports, 5000)
 
     return () => clearInterval(interval)
   }, [])
 
-  const latestReport = allreports[0]
+  useEffect(() => {
+    if (activePage !== 'reports') {
+      return
+    }
+
+    async function fetchAllReports() {
+      setReportsLoading(true)
+      try {
+        const response = await fetch('/api/reports/all')
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch all reports')
+        }
+
+        const data = await response.json()
+        setAllReports(data)
+        setReportsError('')
+      } catch (err) {
+        setReportsError(err.message)
+      } finally {
+        setReportsLoading(false)
+      }
+    }
+
+    fetchAllReports()
+  }, [activePage])
+
+  const latestReport = reports[0]
 
   const stats = [
     {
@@ -240,8 +270,12 @@ function App() {
             </tbody>
           </table>
 
-          {allReports.length === 0 && (
+          {!reportsLoading && !reportsError && allReports.length === 0 && (
             <p className="empty-state">No reports available.</p>
+          )}
+          {reportsLoading && <p>Loading reports...</p>}
+          {reportsError && (
+            <p className="error-message">API Error: {reportsError}</p>
           )}
         </div>
       </section>
@@ -265,22 +299,29 @@ function App() {
             ▦ Dashboard
           </button>
 
-         <button
-  type="button"
-  className={`nav-link ${activePage === 'monitoring' ? 'active' : ''}`}
-  onClick={() => {
-    console.log('Monitoring clicked')
-    setActivePage('monitoring')
-  }}
->
-  ◉ Monitoring
-</button>
+          <button
+            type="button"
+            className={`nav-link ${activePage === 'monitoring' ? 'active' : ''}`}
+            onClick={() => setActivePage('monitoring')}
+          >
+            ◉ Monitoring
+          </button>
+
+          <button
+            type="button"
+            className={`nav-link ${activePage === 'reports' ? 'active' : ''}`}
+            onClick={() => setActivePage('reports')}
+          >
+            ▤ Reports
+          </button>
         </nav>
 
         <div className="sidebar-status">
           <span className="status-dot" />
           System Monitoring
-          <small>{error ? 'API Disconnected' : 'API Connected'}</small>
+          <small>
+            {error || reportsError ? 'API Disconnected' : 'API Connected'}
+          </small>
         </div>
       </aside>
 
@@ -305,18 +346,20 @@ function App() {
 
           <div className="server-status">
             <span className="status-dot" />
-            {error ? 'API Disconnected' : 'API Connected'}
+            {error || reportsError ? 'API Disconnected' : 'API Connected'}
           </div>
         </header>
 
-        {loading && <p>Loading reports...</p>}
-        {error && <p className="error-message">API Error: {error}</p>}
-        {!loading && !error && (
-          activePage === 'dashboard'
-            ? renderDashboard()
-            : activePage === 'monitoring'
-              ? renderMonitoring()
-              : renderReports()
+        {activePage === 'reports' ? (
+          renderReports()
+        ) : loading ? (
+          <p>Loading reports...</p>
+        ) : error ? (
+          <p className="error-message">API Error: {error}</p>
+        ) : activePage === 'dashboard' ? (
+          renderDashboard()
+        ) : (
+          renderMonitoring()
         )}
 
         <footer>ServerGuard Monitoring System</footer>
@@ -324,12 +367,5 @@ function App() {
     </div>
   )
 }
-<button
-  type="button"
-  className={`nav-link ${activePage === 'reports' ? 'active' : ''}`}
-  onClick={() => setActivePage('reports')}
->
-  ▤ Reports
-</button>
 
 export default App
