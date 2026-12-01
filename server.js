@@ -6,7 +6,13 @@ const app = express();
 const PORT = 3000;
 
 // Connect to SQLite database
-const db = new Database("serverguard.db");
+let db;
+try {
+    db = new Database("serverguard.db");
+} catch (error) {
+    console.error("Failed to connect to the SQLite database:", error);
+    process.exit(1);
+}
 
 // Home route
 app.get("/", (req, res) => {
@@ -24,7 +30,7 @@ app.get("/api/reports", (req, res) => {
 
         res.json(reports);
     } catch (error) {
-        console.error("Reports error:", error);
+        console.error("Failed to retrieve latest reports:", error);
         res.status(500).json({
             error: "Failed to retrieve reports"
         });
@@ -41,7 +47,7 @@ app.get("/api/reports/all", (req, res) => {
 
         res.json(reports);
     } catch (error) {
-        console.error("Reports error:", error);
+        console.error("Failed to retrieve all reports:", error);
         res.status(500).json({
             error: "Failed to retrieve all reports"
         });
@@ -49,6 +55,16 @@ app.get("/api/reports/all", (req, res) => {
 });
 
 // Start server
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
     console.log(`ServerGuard running on http://localhost:${PORT}`);
+});
+
+server.on("error", (error) => {
+    console.error("Failed to start the ServerGuard server:", error);
+    try {
+        db.close();
+    } catch (closeError) {
+        console.error("Failed to close the SQLite database after startup error:", closeError);
+    }
+    process.exit(1);
 });

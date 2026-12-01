@@ -316,7 +316,9 @@ function App() {
           </button>
         </nav>
 
-        <div className="sidebar-status">
+        <div
+          className={`sidebar-status ${error || reportsError ? 'disconnected' : ''}`}
+        >
           <span className="status-dot" />
           System Monitoring
           <small>
@@ -344,7 +346,9 @@ function App() {
             </p>
           </div>
 
-          <div className="server-status">
+          <div
+            className={`server-status ${error || reportsError ? 'disconnected' : ''}`}
+          >
             <span className="status-dot" />
             {error || reportsError ? 'API Disconnected' : 'API Connected'}
           </div>
