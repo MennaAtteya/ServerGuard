@@ -113,14 +113,42 @@ function App() {
         </section>
 
         <section className="content-grid">
-          <div className="panel">
-            <h3>Latest System Report</h3>
-            <p>Most recent saved monitoring data</p>
-            <div className="chart-placeholder">
-              {latestReport
-                ? `Report #${latestReport.id} — ${latestReport.timestamp}`
-                : 'No reports available'}
+          <div className="panel latest-report-panel">
+            <div className="latest-report-header">
+              <div>
+                <h3>Latest System Report</h3>
+                <p>Most recent saved monitoring data</p>
+              </div>
+              <span className="latest-report-id">
+                {latestReport ? `#${latestReport.id}` : 'No report'}
+              </span>
             </div>
+
+            <div className="latest-report-timestamp">
+              <span>Timestamp</span>
+              <strong>{latestReport?.timestamp || 'No reports available'}</strong>
+            </div>
+
+            <div className="latest-report-metrics">
+              {[
+                { label: 'CPU', value: latestReport?.cpu },
+                { label: 'RAM', value: latestReport?.memory },
+                { label: 'Disk', value: latestReport?.disk },
+              ].map((metric) => (
+                <div className="latest-report-metric" key={metric.label}>
+                  <span>{metric.label}</span>
+                  <strong>{metric.value != null ? `${metric.value}%` : '--'}</strong>
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className="reports-cta"
+              onClick={() => setActivePage('reports')}
+            >
+              View All Reports <span aria-hidden="true">→</span>
+            </button>
           </div>
 
           <div className="panel">
