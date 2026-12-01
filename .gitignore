@@ -18,3 +18,7 @@ node_modules/
 
 # OS files
 .DS_Store
+
+# Runtime database files
+serverguard.db
+serverguard_backup.db
