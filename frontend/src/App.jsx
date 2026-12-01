@@ -3,15 +3,15 @@ import { useEffect, useState } from 'react'
 import './App.css'
 
 function App() {
-  const [reports, setReports] = useState([])
+  const [allreports, setReports] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [activePage, setActivePage] = useState('dashboard')
 
   useEffect(() => {
-    async function fetchReports() {
+    async function fetchAllReports() {
       try {
-        const response = await fetch('/api/reports')
+        const response = await fetch('/api/reports/all')
 
         if (!response.ok) {
           throw new Error('Failed to fetch reports')
@@ -27,13 +27,13 @@ function App() {
       }
     }
 
-    fetchReports()
-    const interval = setInterval(fetchReports, 5000)
+    fetchAllReports()
+    const interval = setInterval(fetchAllReports, 5000)
 
     return () => clearInterval(interval)
   }, [])
 
-  const latestReport = reports[0]
+  const latestReport = allreports[0]
 
   const stats = [
     {
@@ -205,7 +205,48 @@ function App() {
       </>
     )
   }
+  function renderReports() {
+    return (
+      <section className="panel">
+        <h3>Reports History</h3>
+        <p>Complete history of saved system reports</p>
 
+        <div className="reports-table-container">
+          <table className="reports-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Timestamp</th>
+                <th>CPU</th>
+                <th>Memory</th>
+                <th>Disk</th>
+                <th>Network Sent</th>
+                <th>Network Received</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {allReports.map((report) => (
+                <tr key={report.id}>
+                  <td>#{report.id}</td>
+                  <td>{report.timestamp}</td>
+                  <td>{report.cpu}%</td>
+                  <td>{report.memory}%</td>
+                  <td>{report.disk}%</td>
+                  <td>{report.network_sent} MB</td>
+                  <td>{report.network_received} MB</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {allReports.length === 0 && (
+            <p className="empty-state">No reports available.</p>
+          )}
+        </div>
+      </section>
+    )
+  }
   return (
     <div className="dashboard">
       <aside className="sidebar">
@@ -247,12 +288,18 @@ function App() {
         <header className="topbar">
           <div>
             <h1>
-              {activePage === 'dashboard' ? 'Dashboard' : 'Monitoring'}
+              {activePage === 'dashboard'
+                ? 'Dashboard'
+                : activePage === 'monitoring'
+                  ? 'Monitoring'
+                  : 'Reports'}
             </h1>
             <p>
               {activePage === 'dashboard'
                 ? 'Monitor your server performance'
-                : 'Live system performance and resource usage'}
+                : activePage === 'monitoring'
+                  ? 'Live system performance and resource usage'
+                  : 'Complete history of saved system reports'}
             </p>
           </div>
 
@@ -264,11 +311,12 @@ function App() {
 
         {loading && <p>Loading reports...</p>}
         {error && <p className="error-message">API Error: {error}</p>}
-
         {!loading && !error && (
           activePage === 'dashboard'
             ? renderDashboard()
-            : renderMonitoring()
+            : activePage === 'monitoring'
+              ? renderMonitoring()
+              : renderReports()
         )}
 
         <footer>ServerGuard Monitoring System</footer>
@@ -276,5 +324,12 @@ function App() {
     </div>
   )
 }
+<button
+  type="button"
+  className={`nav-link ${activePage === 'reports' ? 'active' : ''}`}
+  onClick={() => setActivePage('reports')}
+>
+  ▤ Reports
+</button>
 
 export default App
